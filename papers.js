@@ -44,6 +44,42 @@ window.PAPERS = {
   "reading": "files/english-fun-and-games-reading-copy.pdf",
   "sheets": 1
  },
+ "korean-good-news": {
+  "title": "좋은 소식",
+  "en": "The Good News",
+  "lang": "ko",
+  "pages": 16,
+  "prints": [
+   {
+    "label": "Letter, flip on short edge",
+    "href": "files/korean-good-news-letter-flip-on-short-edge.pdf"
+   },
+   {
+    "label": "Letter, flip on long edge",
+    "href": "files/korean-good-news-letter-flip-on-long-edge.pdf"
+   }
+  ],
+  "reading": "files/korean-good-news-reading-copy.pdf",
+  "sheets": 1
+ },
+ "korean-fun-and-games": {
+  "title": "말씀 놀이터",
+  "en": "Fun & Games",
+  "lang": "ko",
+  "pages": 16,
+  "prints": [
+   {
+    "label": "Letter, flip on short edge",
+    "href": "files/korean-fun-and-games-letter-flip-on-short-edge.pdf"
+   },
+   {
+    "label": "Letter, flip on long edge",
+    "href": "files/korean-fun-and-games-letter-flip-on-long-edge.pdf"
+   }
+  ],
+  "reading": "files/korean-fun-and-games-reading-copy.pdf",
+  "sheets": 1
+ },
  "khmer-good-news": {
   "title": "ដំណឹងល្អ",
   "en": "The Good News",

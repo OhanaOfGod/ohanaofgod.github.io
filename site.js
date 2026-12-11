@@ -7,6 +7,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pad = (n) => String(n).padStart(2, "0");
 const pageSrc = (id, n, card) => `pages/${id}/${pad(n)}${card ? "-card" : ""}.webp`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // after the next paint
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const decoded = new Map();
@@ -28,6 +29,7 @@ class FlipBook {
     this.onChange = onChange;
     this.left = el.querySelector(".slot.left img");
     this.right = el.querySelector(".slot.right img");
+    this.gutter = el.querySelector(".gutter");
     this.spread = false;
     this.view = 0;
     this.busy = false;
@@ -54,6 +56,7 @@ class FlipBook {
     return [v === 0 ? null : 2 * v, 2 * v + 1 <= this.N ? 2 * v + 1 : null];
   }
   firstPage() { const [l, r] = this.pagesOf(this.view); return l || r; }
+  open2(v) { const [l, r] = this.pagesOf(v); return this.spread && !!l && !!r; } // two pages open, so a fold shows
   shiftOf(v) { // centre the book when only the front or back page shows
     if (!this.spread) return 0;
     const [l, r] = this.pagesOf(v);
@@ -69,7 +72,7 @@ class FlipBook {
     const [l, r] = this.pagesOf(this.view);
     this.setImg(this.left, l);
     this.setImg(this.right, r);
-    this.el.classList.toggle("both", this.spread && !!l && !!r);
+    this.el.classList.toggle("both", this.open2(this.view));
     this.el.style.transform = `translateX(${this.shiftOf(this.view)}%)`;
     this.onChange(this);
     for (const v of [this.view + 1, this.view + 2, this.view - 1]) {
@@ -91,22 +94,28 @@ class FlipBook {
     await Promise.race([Promise.all(needed), sleep(1500)]);
     if (!this.duration) { this.jump(v2); this.busy = false; return this.runQueued(); }
 
-    // front/back = the two sides of the turning leaf; the page underneath is set first
-    let side = "right", front, back = null, from = 0, to;
+    // front/back = the two sides of the turning leaf. Each side carries the same shadow and fold
+    // shading as the page it copies, so the leaf matches the page under it where it starts and ends.
+    const g1 = this.open2(v1), g2 = this.open2(v2);
+    let side = "right", front, back = null, from = 0, to, frontCls = "", backCls = "", under;
+    const look = (right, open) => (!this.spread ? "" : !open ? "solo" : right ? "pr" : "pl");
     if (this.spread) {
-      if (dir > 0) { front = r1; back = l2; to = -180; this.setImg(this.right, r2); }
-      else { side = "left"; front = l1; back = r2; to = 180; this.setImg(this.left, l2); }
-    } else if (dir > 0) { front = r1; to = -180; this.setImg(this.right, r2); }
-    else { front = r2; from = -180; to = 0; } // the earlier page swings back in over this one
+      if (dir > 0) { front = r1; back = l2; to = -180; under = () => this.setImg(this.right, r2); frontCls = look(true, g1); backCls = look(false, g2); }
+      else { side = "left"; front = l1; back = r2; to = 180; under = () => this.setImg(this.left, l2); frontCls = look(false, g1); backCls = look(true, g2); }
+    } else if (dir > 0) { front = r1; to = -180; under = () => this.setImg(this.right, r2); }
+    else { front = r2; from = -180; to = 0; under = () => {}; } // the earlier page swings back in over this one
 
-    // the fold shading stays only while an open page shows on each side underneath
-    const under = dir > 0 ? [l1, r2] : [l2, r1];
-    this.el.classList.toggle("both", this.spread && !!under[0] && !!under[1]);
     const leaf = document.createElement("span");
     leaf.className = `leaf ${side}`;
-    const face = (n, cls) => `<span class="face ${cls}">${n ? `<img src="${this.src(n)}" alt="">` : ""}<i class="shade"></i></span>`;
-    leaf.innerHTML = face(front, "front") + face(back, "back");
+    const face = (n, cls) => `<span class="face ${cls}">${n ? `<img src="${this.src(n)}" alt="">` : ""}<i class="fold"></i><i class="shade"></i></span>`;
+    leaf.innerHTML = face(front, `front ${frontCls}`) + face(back, `back ${backCls}`);
+    leaf.style.transform = `rotateY(${from}deg)`;
     this.el.appendChild(leaf);
+    // let the leaf paint over the page it copies before anything underneath changes
+    await Promise.all([...leaf.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
+    await nextFrame();
+    under();
+    this.el.classList.toggle("both", g2); // page shadows ease to the new spread while the leaf turns
 
     const opts = { duration: this.duration, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" };
     const lifting = Math.abs(to) > Math.abs(from);
@@ -116,11 +125,15 @@ class FlipBook {
       fs.animate([{ opacity: lifting ? 0 : 0.5 }, { opacity: lifting ? 0.5 : 0 }], opts),
       bs.animate([{ opacity: lifting ? 0.5 : 0 }, { opacity: lifting ? 0 : 0.5 }], opts),
     ];
+    // the fold between the pages fades in or out during the turn, not after it
+    if (this.gutter && g1 !== g2) anims.push(this.gutter.animate([{ opacity: +g1 }, { opacity: +g2 }], opts));
     const s1 = this.shiftOf(v1), s2 = this.shiftOf(v2);
     if (s1 !== s2) anims.push(this.el.animate([{ transform: `translateX(${s1}%)` }, { transform: `translateX(${s2}%)` }], opts));
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
     this.view = v2;
-    this.paint();
+    this.paint(); // the pages under the leaf now show where it landed
+    await Promise.all([this.left, this.right].filter((im) => im && !im.parentElement.hidden).map((im) => im.decode().catch(() => {})));
+    await nextFrame();
     anims.forEach((a) => a.cancel());
     leaf.remove();
     this.busy = false;
