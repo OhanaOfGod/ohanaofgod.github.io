@@ -74,8 +74,8 @@ a { color: var(--red); }
 .shade { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(to right, rgba(0,0,0,.45), rgba(0,0,0,.08) 60%, rgba(0,0,0,.2)); }
 /* fold shading on the inner edge of an open page (on the gutter and on a turning page alike) */
 :root {
-  --fold-l: linear-gradient(to left, rgba(0,0,0,.2), rgba(0,0,0,.06) 5.6%, rgba(0,0,0,0) 14%);
-  --fold-r: linear-gradient(to right, rgba(0,0,0,.2), rgba(0,0,0,.06) 5.6%, rgba(0,0,0,0) 14%);
+  --fold-l: linear-gradient(to left, rgba(0,0,0,.24), rgba(0,0,0,.072) 5.6%, rgba(0,0,0,0) 14%);
+  --fold-r: linear-gradient(to right, rgba(0,0,0,.24), rgba(0,0,0,.072) 5.6%, rgba(0,0,0,0) 14%);
 }
 .fold { position: absolute; inset: 0; pointer-events: none; display: none; }
 .face.pl .fold { display: block; background: var(--fold-l); }
@@ -132,6 +132,9 @@ a { color: var(--red); }
 .book.big .slot img, .book.big .face.solo { transition: box-shadow .8s ease; box-shadow: 0 10px 30px -6px rgba(0,0,0,.5); }
 .book.big.spread.both .slot.left img, .book.big .face.pl { box-shadow: -10px 10px 28px -8px rgba(0,0,0,.5); }
 .book.big.spread.both .slot.right img, .book.big .face.pr { box-shadow: 10px 10px 28px -8px rgba(0,0,0,.5); }
+/* no shadow crosses the fold onto the facing page */
+.book.big.spread.both .slot.left img, .book.big .face.pl { clip-path: inset(-40px 0 -40px -40px); }
+.book.big.spread.both .slot.right img, .book.big .face.pr { clip-path: inset(-40px -40px -40px 0); }
 /* the fold between two open pages (the turn fades it in and out) */
 .gutter { display: none; }
 .book.spread .gutter { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
