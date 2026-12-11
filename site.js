@@ -69,6 +69,7 @@ class FlipBook {
     const [l, r] = this.pagesOf(this.view);
     this.setImg(this.left, l);
     this.setImg(this.right, r);
+    this.el.classList.toggle("both", this.spread && !!l && !!r);
     this.el.style.transform = `translateX(${this.shiftOf(this.view)}%)`;
     this.onChange(this);
     for (const v of [this.view + 1, this.view + 2, this.view - 1]) {
@@ -98,6 +99,9 @@ class FlipBook {
     } else if (dir > 0) { front = r1; to = -180; this.setImg(this.right, r2); }
     else { front = r2; from = -180; to = 0; } // the earlier page swings back in over this one
 
+    // the fold shading stays only while an open page shows on each side underneath
+    const under = dir > 0 ? [l1, r2] : [l2, r1];
+    this.el.classList.toggle("both", this.spread && !!under[0] && !!under[1]);
     const leaf = document.createElement("span");
     leaf.className = `leaf ${side}`;
     const face = (n, cls) => `<span class="face ${cls}">${n ? `<img src="${this.src(n)}" alt="">` : ""}<i class="shade"></i></span>`;
